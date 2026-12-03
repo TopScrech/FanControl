@@ -17,6 +17,7 @@ struct SettingsView: View {
             SettingsLanguageSection($preferredAppLanguageRawValue)
             SettingsMenuBarSection()
             SettingsTemperatureSection()
+            SettingsTroubleshootingSection()
             
             if model.isDebugSectionVisible {
                 SettingsDebugSection(model: model)
