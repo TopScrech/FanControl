@@ -208,6 +208,8 @@ final class FanVM {
     private var refreshTask: Task<Void, Never>?
     private var holdingManualOverride = false
     private var helperInstallInProgress = false
+    private var helperReachability: Bool?
+    private var remoteSMCGeneration = 0
     private var customPresetStore = FanCustomPresetStore()
     private var controlActionToken = 0
     private var errorDismissToken = 0
@@ -711,6 +713,10 @@ final class FanVM {
         
         if isOpen {
             updateHelperConnectionStatus()
+            
+            Task {
+                await refreshHelperConnection()
+            }
         }
     }
     
@@ -1749,8 +1755,8 @@ final class FanVM {
         let service = SMAppService.daemon(plistName: FanControlXPCConstants.launchdPlistName)
         
         if service.status == .enabled {
-            remoteSMC = makeRemoteSMCService()
-            Self.logger.info("SMC helper connected")
+            attachRemoteSMC()
+            Self.logger.info("SMC helper client created")
         } else {
             Self.logger.info("SMC helper status: \(String(describing: service.status))")
         }
@@ -1758,10 +1764,83 @@ final class FanVM {
         updateHelperConnectionStatus(serviceStatus: service.status)
     }
     
+    private func attachRemoteSMC() {
+        remoteSMC = makeRemoteSMCService()
+        helperReachability = nil
+        updateHelperConnectionStatus()
+        
+        Task {
+            await verifyHelperConnection()
+        }
+    }
+    
+    /// Creating the XPC client does not start the helper, so only a reply proves it is running
+    private func verifyHelperConnection() async {
+        guard let remoteSMC else {
+            updateHelperConnectionStatus()
+            return
+        }
+        
+        do {
+            _ = try await remoteSMC.readFans()
+            helperReachability = true
+            Self.logger.info("SMC helper responded")
+        } catch {
+            helperReachability = false
+            Self.logger.error("SMC helper did not respond: \(error)")
+        }
+        
+        updateHelperConnectionStatus()
+    }
+    
+    private func refreshHelperConnection() async {
+        guard !isRoot else { return }
+        
+        if remoteSMC == nil {
+            connectHelperIfAvailable()
+        } else {
+            await verifyHelperConnection()
+        }
+    }
+    
+    func reinstallHelper() async {
+        guard !isRoot, !helperInstallInProgress else { return }
+        
+        helperInstallInProgress = true
+        defer { helperInstallInProgress = false }
+        
+        remoteSMC = nil
+        helperReachability = nil
+        
+        do {
+            let status = try await SMCHelperInstaller.reinstall()
+            Self.logger.info("SMC helper reinstall status: \(String(describing: status))")
+            
+            switch status {
+            case .enabled:
+                attachRemoteSMC()
+                
+            case .requiresApproval:
+                SMAppService.openSystemSettingsLoginItems()
+                updateHelperConnectionStatus(serviceStatus: status)
+                
+            default:
+                updateHelperConnectionStatus(serviceStatus: status)
+            }
+        } catch {
+            presentError(error.localizedDescription)
+            Self.logger.error("SMC helper reinstall failed: \(error)")
+            updateHelperConnectionStatus()
+        }
+    }
+    
     private func makeRemoteSMCService() -> RemoteSMCService {
-        RemoteSMCService { [weak self] in
+        remoteSMCGeneration += 1
+        let generation = remoteSMCGeneration
+        
+        return RemoteSMCService { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.remoteSMCGeneration == generation else { return }
                 self.remoteSMC = nil
                 self.updateHelperConnectionStatus()
                 Self.logger.info("SMC helper client cleared after disconnect")
@@ -2189,7 +2268,7 @@ final class FanVM {
             Self.logger.info("SMC helper register status: \(String(describing: status))")
             
             if status == .enabled {
-                remoteSMC = makeRemoteSMCService()
+                attachRemoteSMC()
             }
             
             updateHelperConnectionStatus(serviceStatus: status)
@@ -2211,13 +2290,18 @@ final class FanVM {
         }
         
         if remoteSMC != nil {
-            helperConnectionStatus = .connected
+            helperConnectionStatus = switch helperReachability {
+            case .some(true): .connected
+            case .some(false): .notResponding
+            case .none: .checking
+            }
+            
             return
         }
         
         switch serviceStatus ?? SMAppService.daemon(plistName: FanControlXPCConstants.launchdPlistName).status {
         case .enabled:
-            helperConnectionStatus = .enabled
+            helperConnectionStatus = helperReachability == false ? .notResponding : .enabled
             
         case .requiresApproval:
             helperConnectionStatus = .requiresApproval
@@ -2288,6 +2372,9 @@ System plist exists: %@
             
         case .notRegistered:
             message = String(localized: "Helper not registered. Run from /Applications and try again")
+            
+        case .enabled where helperReachability == false:
+            message = String(localized: "Helper is not running. Turn FanControl off and on in System Settings > General > Login Items > Allow in Background")
             
         case .enabled:
             message = String(localized: "Helper connected but no writable SMC client is available")
