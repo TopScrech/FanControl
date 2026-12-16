@@ -18,7 +18,13 @@ struct SettingsDebugSection: View {
             }
             
             LabeledContent(String("Helper status"), value: model.helperConnectionStatusText)
-            
+
+            Button(String("Reinstall helper"), systemImage: "wrench.and.screwdriver") {
+                Task {
+                    await model.reinstallHelper()
+                }
+            }
+
             Button(action: model.presentFakeUpdatePrompt) {
                 LabeledContent {
                     Image(systemName: "arrow.trianglehead.clockwise")

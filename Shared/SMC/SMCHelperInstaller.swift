@@ -34,6 +34,34 @@ struct SMCHelperInstaller {
         return service.status
     }
     
+    static func reinstall() async throws -> SMAppService.Status {
+        let service = SMAppService.daemon(plistName: FanControlXPCConstants.launchdPlistName)
+        
+        Self.logger.info("Reinstalling helper, current status: \(String(describing: service.status), privacy: .public)")
+        
+        if service.status == .enabled || service.status == .requiresApproval {
+            do {
+                try await service.unregister()
+            } catch {
+                let nsError = error as NSError
+                Self.logger.error("Helper unregister failed: \(nsError.domain) code=\(nsError.code) \(nsError)")
+            }
+        }
+        
+        do {
+            try service.register()
+        } catch {
+            let nsError = error as NSError
+            Self.logger.error("Helper register failed: \(nsError.domain) code=\(nsError.code) \(nsError)")
+            
+            guard service.status == .requiresApproval else {
+                throw error
+            }
+        }
+        
+        return service.status
+    }
+    
     static func shouldRefreshEnabledHelper() -> Bool {
         guard let authority = currentCodeSigningAuthority() else {
             return false
