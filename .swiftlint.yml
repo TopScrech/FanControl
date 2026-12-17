@@ -71,6 +71,13 @@ custom_rules:
       - identifier
     message: "Replace .font(.caption) with .caption()"
     severity: warning
+  screchkit_secondary:
+    name: "ScrechKit secondary"
+    regex: '\.foregroundStyle\s*\(\s*\.secondary\s*\)'
+    match_kinds:
+      - identifier
+    message: "Replace .foregroundStyle(.secondary) with .secondary()"
+    severity: warning
   screchkit_caption2:
     name: "ScrechKit caption2"
     regex: '\.font\s*\(\s*\.caption2\s*\)'
