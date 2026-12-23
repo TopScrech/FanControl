@@ -51,7 +51,7 @@
       "kind": "remote",
       "repository": "https://github.com/TopScrech/ScrechKit",
       "version": {
-        "up-to-next-major-version": "1.0.0",
+        "up-to-next-major-version": "1.0.18",
       },
     }, {
       "kind": "remote",
@@ -586,8 +586,6 @@
     "COMPILATION_CACHE_ENABLE_CACHING": "YES",
     "COPY_PHASE_STRIP": "NO",
     "CURRENT_PROJECT_VERSION": "0",
-    "FANCONTROL_HELPER_LABEL[config=Release]": "dev.topscrech.FanControl.helper",
-    "FANCONTROL_HELPER_LABEL[config=Debug]": "dev.topscrech.FanControl.debug.helper",
     "DEAD_CODE_STRIPPING": "YES",
     "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
@@ -596,6 +594,8 @@
     "ENABLE_STRICT_OBJC_MSGSEND": "YES",
     "ENABLE_TESTABILITY[config=Debug]": "YES",
     "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "FANCONTROL_HELPER_LABEL[config=Debug]": "dev.topscrech.FanControl.debug.helper",
+    "FANCONTROL_HELPER_LABEL[config=Release]": "dev.topscrech.FanControl.helper",
     "GCC_C_LANGUAGE_STANDARD": "gnu17",
     "GCC_DYNAMIC_NO_PIC[config=Debug]": "NO",
     "GCC_NO_COMMON_BLOCKS": "YES",
