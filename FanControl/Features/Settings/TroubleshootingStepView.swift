@@ -1,4 +1,4 @@
-import SwiftUI
+import ScrechKit
 
 struct TroubleshootingStepView: View {
     let number: Int
@@ -7,7 +7,7 @@ struct TroubleshootingStepView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(number, format: .number)
-                .foregroundStyle(.secondary)
+                .secondary()
                 .monospacedDigit()
             
             Text(text)

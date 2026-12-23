@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/TopScrech/ScrechKit",
       "state" : {
-        "revision" : "004be44029271054abc914820d6cd9e345d5d878",
-        "version" : "1.0.17"
+        "revision" : "c8933a94b1b0cff9eec98d0a558a389eef269f69",
+        "version" : "1.0.18"
       }
     },
     {
