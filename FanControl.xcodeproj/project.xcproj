@@ -55,6 +55,12 @@
       },
     }, {
       "kind": "remote",
+      "repository": "https://github.com/TopScrech/SafariCover",
+      "version": {
+        "up-to-next-major-version": "1.3.2",
+      },
+    }, {
+      "kind": "remote",
       "repository": "https://github.com/TopScrech/CoreSMC",
       "version": {
         "up-to-next-major-version": "2.0.0",
@@ -155,46 +161,6 @@
   ],
   "targets": [
     {
-      "name": "Package Update Tools",
-      "id": "0D8EEC90887C0F997007CBEF",
-      "product": "Products/Package Update Tools.bundle",
-      "product-type": "bundle",
-      "dependencies": [
-        { "kind": "package", "package": "swift-update", "product-name": "swift-update" },
-      ],
-      "build-settings": {
-        "CODE_SIGNING_ALLOWED": "NO",
-        "GENERATE_INFOPLIST_FILE": "YES",
-        "MACOSX_DEPLOYMENT_TARGET": "13.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "dev.topscrech.PackageUpdateTools",
-        "PRODUCT_NAME": "Package Update Tools",
-        "SDKROOT": "macosx",
-        "SKIP_INSTALL": "YES",
-        "SUPPORTED_PLATFORMS": "macosx",
-      },
-    }, {
-      "name": "Check Package Updates",
-      "id": "D9837768D26641189B7A47FA",
-      "kind": "aggregate",
-      "dependencies": [
-        "Package Update Tools",
-      ],
-      "build-phases": [
-        {
-          "kind": "script",
-          "name": "Check Package Updates",
-          "run-on-every-build": true,
-          "shell": "/bin/sh",
-          "script": "\"$BUILT_PRODUCTS_DIR/swift-update\" --xcode --path \"$PROJECT_FILE_PATH\" || true",
-        },
-      ],
-      "build-settings": {
-        "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
-        "SDKROOT": "macosx",
-        "SKIP_INSTALL": "YES",
-        "SUPPORTED_PLATFORMS": "macosx",
-      },
-    }, {
       "name": "FanControl",
       "id": "F3A811FF2F2180AA00D96952",
       "product": "Products/FanControl.app",
@@ -454,6 +420,10 @@
           "product-name": "Appearance",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "package": "SafariCover",
+          "product-name": "SafariCover",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "ScrechKit",
           "product-name": "ScrechKit",
           "build-phase": { "build-phase": "frameworks" },
@@ -515,6 +485,10 @@
           "product-name": "Appearance",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "package": "SafariCover",
+          "product-name": "SafariCover",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "ScrechKit",
           "product-name": "ScrechKit",
           "build-phase": { "build-phase": "frameworks" },
@@ -548,6 +522,46 @@
         "TARGETED_DEVICE_FAMILY": "7",
         "VALIDATE_PRODUCT[config=Release]": "YES",
         "XROS_DEPLOYMENT_TARGET": "1",
+      },
+    }, {
+      "name": "Package Update Tools",
+      "id": "0D8EEC90887C0F997007CBEF",
+      "product": "Products/Package Update Tools.bundle",
+      "product-type": "bundle",
+      "dependencies": [
+        { "kind": "package", "package": "swift-update", "product-name": "swift-update" },
+      ],
+      "build-settings": {
+        "CODE_SIGNING_ALLOWED": "NO",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "MACOSX_DEPLOYMENT_TARGET": "13.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "dev.topscrech.PackageUpdateTools",
+        "PRODUCT_NAME": "Package Update Tools",
+        "SDKROOT": "macosx",
+        "SKIP_INSTALL": "YES",
+        "SUPPORTED_PLATFORMS": "macosx",
+      },
+    }, {
+      "name": "Check Package Updates",
+      "id": "D9837768D26641189B7A47FA",
+      "kind": "aggregate",
+      "dependencies": [
+        "Package Update Tools",
+      ],
+      "build-phases": [
+        {
+          "kind": "script",
+          "name": "Check Package Updates",
+          "run-on-every-build": true,
+          "shell": "/bin/sh",
+          "script": "\"$BUILT_PRODUCTS_DIR/swift-update\" --xcode --path \"$PROJECT_FILE_PATH\" || true",
+        },
+      ],
+      "build-settings": {
+        "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
+        "SDKROOT": "macosx",
+        "SKIP_INSTALL": "YES",
+        "SUPPORTED_PLATFORMS": "macosx",
       },
     },
   ],

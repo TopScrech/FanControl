@@ -1,5 +1,5 @@
 {
-  "originHash" : "af0d5674514f1f7e8224bb5cde77b006ddf949f021902de4af6370b4e10bf749",
+  "originHash" : "c89716906d8120e96b6066eeeb5bcbde7c8e5839286b22d944bc1a703a97cc72",
   "pins" : [
     {
       "identity" : "appearance",
@@ -35,6 +35,15 @@
       "state" : {
         "revision" : "f902aeb6cfa478f7cba038de32e9326b7d983d66",
         "version" : "1.0.2"
+      }
+    },
+    {
+      "identity" : "safaricover",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/TopScrech/SafariCover",
+      "state" : {
+        "revision" : "ad8731c4a67d9c7c4678bd6d3663fbefa9bc9240",
+        "version" : "1.3.2"
       }
     },
     {

@@ -2,8 +2,8 @@ import ScrechKit
 
 struct SetupStepView<Actions: View>: View {
     var number: Int
-    var title: String
-    var detail: String
+    var title: LocalizedStringKey
+    var detail: LocalizedStringKey
     @ViewBuilder var actions: Actions
 
     var body: some View {

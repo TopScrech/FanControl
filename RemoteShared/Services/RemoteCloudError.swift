@@ -7,9 +7,9 @@ enum RemoteCloudError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .iCloudUnavailable:
-            "Sign in to iCloud to use remote control"
+            String(localized: "Sign in to iCloud to use remote control")
         case .invalidRecord:
-            "Remote control data could not be read"
+            String(localized: "Remote control data could not be read")
         }
     }
 }

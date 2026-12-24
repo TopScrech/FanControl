@@ -50,7 +50,7 @@ final class RemoteSMCService: SMCService {
             Self.logger.info("Remote readFans request")
             
             DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
-                finishOnce(.failure(SMCHelperClientError.remoteError("SMC helper readFans timeout")))
+                finishOnce(.failure(SMCHelperClientError.remoteError(String(localized: "SMC helper readFans timeout"))))
             }
             
             proxy.readFans { snapshots, error in

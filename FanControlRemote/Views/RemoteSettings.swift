@@ -19,6 +19,10 @@ struct RemoteSettings: View {
                     .tint(.primary)
                 }
             }
+            
+            Section {
+                PrivacyPolicyButton()
+            }
         }
         .navigationTitle("Settings")
         .fullScreenCover($isShowingDemo) {
