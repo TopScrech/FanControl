@@ -1,4 +1,4 @@
-import SwiftUI
+import ScrechKit
 
 struct RemoteTimerEditorView: View {
     @Binding var draft: FanSpeedTimerDraft
@@ -26,14 +26,14 @@ struct RemoteTimerEditorView: View {
                     .accessibilityLabel("Hours")
 
                 Text("h")
-                    .foregroundStyle(.secondary)
+                    .secondary()
 
                 TextField("", value: $draft.minutes, format: .number.grouping(.never))
                     .frame(width: durationFieldWidth)
                     .accessibilityLabel("Minutes")
 
                 Text("min")
-                    .foregroundStyle(.secondary)
+                    .secondary()
             }
             .multilineTextAlignment(.trailing)
             .monospacedDigit()

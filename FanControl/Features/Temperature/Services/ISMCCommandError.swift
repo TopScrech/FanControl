@@ -8,17 +8,17 @@ enum ISMCCommandError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .executableNotFound:
-            "iSMC executable not found"
+            String(localized: "iSMC executable not found")
             
         case .commandFailed(let message):
             if message.isEmpty {
-                "iSMC command failed"
+                String(localized: "iSMC command failed")
             } else {
-                "iSMC command failed: \(message)"
+                String(localized: "iSMC command failed: \(message)")
             }
             
         case .invalidOutput:
-            "iSMC returned an unrecognized temperature table"
+            String(localized: "iSMC returned an unrecognized temperature table")
         }
     }
 }

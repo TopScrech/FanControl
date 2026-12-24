@@ -154,7 +154,7 @@ struct FanCustomPresetEditor: View {
             switch category {
             case .cpu: "CPU"
             case .gpu: "GPU"
-            case .battery: "Battery"
+            case .battery: String(localized: "Battery")
             }
         } else {
             sensor.displayName

@@ -19,6 +19,10 @@ struct SettingsView: View {
             SettingsTemperatureSection()
             SettingsTroubleshootingSection()
             
+            Section {
+                PrivacyPolicyButton()
+            }
+            
             if model.isDebugSectionVisible {
                 SettingsDebugSection(model: model)
             }

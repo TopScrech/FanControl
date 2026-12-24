@@ -804,7 +804,7 @@ final class FanVM {
         do {
             if let savedCredentials = licenseCredentialStore.loadCredentials() {
                 guard let deviceIdentifier = MacDeviceIdentityProvider.deviceIdentifier() else {
-                    presentError("Could not identify this Mac for license reset")
+                    presentError(String(localized: "Could not identify this Mac for license reset"))
                     return
                 }
                 
