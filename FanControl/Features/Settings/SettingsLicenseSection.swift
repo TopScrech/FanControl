@@ -35,6 +35,9 @@ struct SettingsLicenseSection: View {
             LabeledContent("Status") {
                 Text(model.licenseStatusText)
             }
+            
+            Button("Verify now", action: verifyLicense)
+                .disabled(model.isCheckingLicense || model.licenseEmail.isEmpty || model.licenseKey.isEmpty)
         } header: {
             HStack {
                 Text("License")

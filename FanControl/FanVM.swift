@@ -2,6 +2,7 @@ import SwiftUI
 import CoreSMC
 import ServiceManagement
 import AutoUpdate
+import Network
 import OSLog
 
 @Observable
@@ -27,7 +28,7 @@ final class FanVM {
     private static let automaticUpdateCheckRetrySeconds = 60.0
     private static let fanRefreshBackoffAfterEmptySeconds = 10.0
     private static let fanRefreshBackoffAfterFailureSeconds = 5.0
-    private static let licenseOfflineGracePeriodSeconds = 7.0 * 24 * 60 * 60
+    private static let licenseOfflineGracePeriodSeconds = 30.0 * 24 * 60 * 60
     private static let defaultCustomPresetMinimumTemperature = 40
     private static let defaultCustomPresetMaximumTemperature = 80
     static let defaultGitHubProxyURLString = "https://gh-proxy.com"
@@ -201,6 +202,11 @@ final class FanVM {
     private var showsFakeUpdatePrompt = false
     private var lastAutomaticUpdateCheckDate: Date?
     private var automaticUpdateTask: Task<Void, Never>?
+    private var licenseCheckSchedule = LicenseCheckSchedule()
+    private let licenseOperationLock = LicenseOperationLock()
+    private var pendingManualLicenseCredentials: SavedLicenseCredentials?
+    private var licenseCheckLoopTask: Task<Void, Never>?
+    private var licenseCheckEventTasks: [Task<Void, Never>] = []
     private var debugDelayedUpdateCheckTask: Task<Void, Never>?
     private var remoteManualRetryTask: Task<Void, Never>?
     private var timer: Timer?
@@ -250,6 +256,7 @@ final class FanVM {
             await configureAppUpdater()
             await startAutomaticUpdateChecks()
             await verifySavedLicenseOnLaunch()
+            startAutomaticLicenseChecks()
             await refresh()
             await applyActiveCustomPresetsIfNeeded(refreshAfterApply: true)
             configureRemoteControl()
@@ -265,6 +272,8 @@ final class FanVM {
     deinit {
         Self.logger.info("Deinitializing FanVM")
         automaticUpdateTask?.cancel()
+        licenseCheckLoopTask?.cancel()
+        licenseCheckEventTasks.forEach { $0.cancel() }
         debugDelayedUpdateCheckTask?.cancel()
         errorDismissTask?.cancel()
         timer?.invalidate()
@@ -717,6 +726,9 @@ final class FanVM {
             Task {
                 await refreshHelperConnection()
             }
+        } else if licenseEmail.isEmpty, licenseKey.isEmpty,
+                  let savedCredentials = licenseCredentialStore.loadCredentials() {
+            showSavedLicenseIfFieldsAreEmpty(savedCredentials)
         }
     }
     
@@ -776,7 +788,10 @@ final class FanVM {
 
         licenseEmail = request.email
         licenseKey = request.licenseKey
-        _ = await verifyLicenseNow()
+        
+        if let failureText = await verifyLicenseNow()?.failureText {
+            presentError("\(String(localized: "License verification failed")): \(failureText)")
+        }
     }
 
     func verifyLicenseNow() async -> LicenseVerificationAlert? {
@@ -784,23 +799,49 @@ final class FanVM {
         let licenseKey = self.licenseKey.trimmingCharacters(in: .whitespacesAndNewlines)
         
         guard !email.isEmpty, !licenseKey.isEmpty else {
-            licenseStatusText = "Email and license key are required"
-            isLicenseActive = false
             return LicenseVerificationAlert(
                 title: "License verification failed",
-                message: licenseStatusText
+                message: "Email and license key are required"
             )
         }
         
+        let credentials = SavedLicenseCredentials(email: email, licenseKey: licenseKey)
+        
+        // Filling in the key can trigger the same check twice
+        if let pendingManualLicenseCredentials, pendingManualLicenseCredentials.matches(credentials) {
+            return nil
+        }
+        
+        pendingManualLicenseCredentials = credentials
+        await licenseOperationLock.acquire()
+        
+        defer {
+            licenseOperationLock.release()
+            
+            if pendingManualLicenseCredentials?.matches(credentials) == true {
+                pendingManualLicenseCredentials = nil
+            }
+        }
+        
         return await verifyLicense(
-            email: email,
-            licenseKey: licenseKey,
+            credentials,
             shouldSaveCredentials: true,
             presentsServiceErrors: false
         )
     }
     
     func clearSavedLicense() async {
+        let initialEmail = licenseEmail
+        let initialLicenseKey = licenseKey
+        
+        await licenseOperationLock.acquire()
+        isCheckingLicense = true
+        
+        defer {
+            isCheckingLicense = false
+            licenseOperationLock.release()
+        }
+        
         do {
             if let savedCredentials = licenseCredentialStore.loadCredentials() {
                 guard let deviceIdentifier = MacDeviceIdentityProvider.deviceIdentifier() else {
@@ -816,8 +857,15 @@ final class FanVM {
             }
             
             try licenseCredentialStore.clearCredentials()
-            licenseEmail = ""
-            licenseKey = ""
+            
+            // Keep a license that was entered while the reset was running
+            if pendingManualLicenseCredentials == nil,
+               licenseEmail == initialEmail,
+               licenseKey == initialLicenseKey {
+                licenseEmail = ""
+                licenseKey = ""
+            }
+            
             isLicenseActive = false
             licenseStatusText = "Not activated"
         } catch {
@@ -1893,15 +1941,85 @@ final class FanVM {
     }
     
     private func verifySavedLicenseOnLaunch() async {
+        await licenseOperationLock.acquire()
+        defer { licenseOperationLock.release() }
+        
         guard let savedCredentials = licenseCredentialStore.loadCredentials() else { return }
-        licenseEmail = savedCredentials.email
-        licenseKey = savedCredentials.licenseKey
+        showSavedLicenseIfFieldsAreEmpty(savedCredentials)
         
         _ = await verifyLicense(
-            email: savedCredentials.email,
-            licenseKey: savedCredentials.licenseKey,
+            savedCredentials,
             shouldSaveCredentials: false,
             presentsServiceErrors: true
+        )
+    }
+    
+    /// Covers a keychain that was unavailable when the app started
+    private func showSavedLicenseIfFieldsAreEmpty(_ credentials: SavedLicenseCredentials) {
+        guard !isSettingsOpen, licenseEmail.isEmpty, licenseKey.isEmpty else { return }
+        licenseEmail = credentials.email
+        licenseKey = credentials.licenseKey
+    }
+    
+    private func startAutomaticLicenseChecks() {
+        restartLicenseCheckLoop()
+        licenseCheckEventTasks.forEach { $0.cancel() }
+        
+        licenseCheckEventTasks = [
+            Task { [weak self] in
+                for await path in NWPathMonitor() where path.status == .satisfied {
+                    await self?.verifySavedLicenseIfDue()
+                }
+            },
+            Task { [weak self] in
+                let wakeNotifications = NSWorkspace.shared.notificationCenter.notifications(
+                    named: NSWorkspace.didWakeNotification
+                )
+                
+                for await _ in wakeNotifications {
+                    await self?.verifySavedLicenseIfDue()
+                }
+            }
+        ]
+    }
+    
+    private func restartLicenseCheckLoop() {
+        licenseCheckLoopTask?.cancel()
+        
+        licenseCheckLoopTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let delay = self?.licenseCheckSchedule.delayUntilNextCheck(from: Date()) else { return }
+                
+                do {
+                    try await Task.sleep(for: .seconds(delay))
+                } catch {
+                    return
+                }
+                
+                await self?.verifySavedLicenseIfDue()
+            }
+        }
+    }
+    
+    private func verifySavedLicenseIfDue() async {
+        await licenseOperationLock.acquire()
+        defer { licenseOperationLock.release() }
+        
+        // Another check may have finished while this one was waiting
+        guard !Task.isCancelled, licenseCheckSchedule.isCheckDue(at: Date()) else { return }
+        
+        guard let savedCredentials = licenseCredentialStore.loadCredentials() else {
+            // Back off when there is no license or the keychain is unavailable
+            licenseCheckSchedule.recordFailure()
+            return
+        }
+        
+        showSavedLicenseIfFieldsAreEmpty(savedCredentials)
+        
+        _ = await verifyLicense(
+            savedCredentials,
+            shouldSaveCredentials: false,
+            presentsServiceErrors: false
         )
     }
     
@@ -2085,14 +2203,12 @@ final class FanVM {
         return "\(notes)"
     }
     
+    /// Call only while holding `licenseOperationLock`
     private func verifyLicense(
-        email: String,
-        licenseKey: String,
+        _ credentials: SavedLicenseCredentials,
         shouldSaveCredentials: Bool,
         presentsServiceErrors: Bool
     ) async -> LicenseVerificationAlert? {
-        guard !isCheckingLicense else { return nil }
-        
         isCheckingLicense = true
         defer { isCheckingLicense = false }
         
@@ -2103,13 +2219,25 @@ final class FanVM {
             let verifiedAt = Date()
             
             let result = try await licenseVerificationService.verify(
-                email: email,
-                licenseKey: licenseKey,
+                email: credentials.email,
+                licenseKey: credentials.licenseKey,
                 deviceName: deviceName,
                 deviceIdentifier: deviceIdentifier,
                 os: osVersion
             )
             
+            // Rejecting a different key says nothing about the license that is already saved
+            if !result.valid,
+               let savedCredentials = licenseCredentialStore.loadCredentials(),
+               !savedCredentials.matches(credentials) {
+                return LicenseVerificationAlert(
+                    title: "License verification failed",
+                    message: Self.licenseStatusText(reason: result.reason, date: verifiedAt),
+                    failureText: result.reason.statusText
+                )
+            }
+            
+            licenseCheckSchedule.recordResponse(at: verifiedAt)
             licenseCredentialStore.saveLastCheck(reason: result.reason, date: verifiedAt)
             licenseStatusText = Self.licenseStatusText(reason: result.reason, date: verifiedAt)
             isLicenseActive = result.valid
@@ -2122,8 +2250,8 @@ final class FanVM {
             
             if shouldSaveCredentials, result.valid {
                 try licenseCredentialStore.saveCredentials(
-                    email: email,
-                    licenseKey: licenseKey
+                    email: credentials.email,
+                    licenseKey: credentials.licenseKey
                 )
             }
 
@@ -2131,13 +2259,22 @@ final class FanVM {
                 title: result.valid
                     ? "License verified"
                     : "License verification failed",
-                message: licenseStatusText
+                message: licenseStatusText,
+                failureText: result.valid ? nil : result.reason.statusText
             )
         } catch {
+            licenseCheckSchedule.recordFailure()
+            
+            if shouldSaveCredentials {
+                // The loop may be sleeping until tomorrow
+                restartLicenseCheckLoop()
+            }
+            
             if applyOfflineGracePeriodIfAvailable() {
                 return LicenseVerificationAlert(
                     title: "License verification failed",
-                    message: "\(error.localizedDescription)"
+                    message: "\(error.localizedDescription)",
+                    failureText: error.localizedDescription
                 )
             }
 
@@ -2150,7 +2287,8 @@ final class FanVM {
 
             return LicenseVerificationAlert(
                 title: "License verification failed",
-                message: "\(error.localizedDescription)"
+                message: "\(error.localizedDescription)",
+                failureText: error.localizedDescription
             )
         }
     }
@@ -2231,7 +2369,7 @@ final class FanVM {
     private static func offlineGracePeriodExpiredStatusText(gracePeriodDeadline: Date) -> LocalizedStringKey {
         let deadlineText = gracePeriodDeadline.formatted(date: .abbreviated, time: .shortened)
         
-        return "License deactivated after no verification for 7 days (deadline \(deadlineText))"
+        return "License deactivated after no verification for 30 days (deadline \(deadlineText))"
     }
     
     private func ensureHelperConnected() async -> SMAppService.Status {
