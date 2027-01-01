@@ -8772,72 +8772,72 @@
         }
       }
     },
-    "License deactivated after no verification for 7 days (deadline %@)" : {
+    "License deactivated after no verification for 30 days (deadline %@)" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licensen blev deaktiveret efter manglende verificering i 7 dage (frist %@)"
+            "value" : "Licensen blev deaktiveret efter manglende verificering i 30 dage (frist %@)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lizenz nach 7 Tagen ohne Verifizierung deaktiviert (Frist %@)"
+            "value" : "Lizenz nach 30 Tagen ohne Verifizierung deaktiviert (Frist %@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licencia desactivada tras 7 días sin verificación (fecha límite %@)"
+            "value" : "Licencia desactivada tras 30 días sin verificación (fecha límite %@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licence désactivée après 7 jours sans vérification (échéance %@)"
+            "value" : "Licence désactivée après 30 jours sans vérification (échéance %@)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7 दिनों तक सत्यापन न होने पर लाइसेंस निष्क्रिय कर दिया गया (अंतिम तिथि %@)"
+            "value" : "30 दिनों तक सत्यापन न होने पर लाइसेंस निष्क्रिय कर दिया गया (अंतिम तिथि %@)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licenza disattivata dopo 7 giorni senza verifica (scadenza %@)"
+            "value" : "Licenza disattivata dopo 30 giorni senza verifica (scadenza %@)"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licentie gedeactiveerd na 7 dagen zonder verificatie (deadline %@)"
+            "value" : "Licentie gedeactiveerd na 30 dagen zonder verificatie (deadline %@)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лицензия деактивирована после 7 дней без проверки (срок %@)"
+            "value" : "Лицензия деактивирована после 30 дней без проверки (срок %@)"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7 gün boyunca doğrulama yapılmadığı için lisans devre dışı bırakıldı (son tarih %@)"
+            "value" : "30 gün boyunca doğrulama yapılmadığı için lisans devre dışı bırakıldı (son tarih %@)"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ліцензію деактивовано після 7 днів без перевірки (крайній термін %@)"
+            "value" : "Ліцензію деактивовано після 30 днів без перевірки (крайній термін %@)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连续 7 天未验证后许可证已停用（截止 %@）"
+            "value" : "连续 30 天未验证后许可证已停用（截止 %@）"
           }
         }
       }
@@ -16554,6 +16554,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新"
+          }
+        }
+      }
+    },
+    "Verify now" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekræft nu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt überprüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier maintenant"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी सत्यापित करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica ora"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu verifiëren"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить сейчас"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi doğrula"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірити зараз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即验证"
           }
         }
       }

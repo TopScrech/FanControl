@@ -41,6 +41,11 @@ struct LicenseVerificationService {
             throw LicenseVerificationServiceError.invalidResponse
         }
         
+        // Server errors say nothing about the license, so they must not deactivate it
+        guard httpResponse.statusCode < 500 else {
+            throw LicenseVerificationServiceError.invalidResponse
+        }
+        
         let decoder = JSONDecoder()
         
         if let decodedResponse = try? decoder.decode(LicenseVerificationResponse.self, from: data) {
